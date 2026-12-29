@@ -1,27 +1,55 @@
-# StudBridge
+![StudBridge — Blender to Roblox](docs/banner.jpg)
 
-Batch-export static Blender props for Roblox Studio. Each selected mesh gets its own triangulated FBX. A CSV records triangle counts and flags problems before you import.
+# StudBridge 0.2.0
 
-## Quick start
+Export selected Blender props as individual FBX files. Check the triangle budget before writing anything, place each pivot at floor level, and get a CSV inventory of the batch.
 
-1. Download **studbridge.py** from this repository. In Blender 4.3, open Preferences → Add-ons → menu → Install from Disk. Select the Python file and enable StudBridge.
-2. Save your scene. In Object Mode select a few meshes, press **N** in the viewport and open **Roblox**.
-3. Click **Check meshes**. The default 10,000 triangle budget is an adjustable project target. Missing UVs, mirrored transforms, tiny or degenerate faces and high counts are warnings. Empty meshes stop export.
-4. Pick a folder and click **Export FBX + CSV**. Each run uses a fresh StudBridge folder beside earlier runs. Unsaved scenes require an absolute folder.
-5. Use Studio's 3D importer to preview one FBX. Compare its size with a known part before exporting a full set. If a crate should span 4 studs but measures 2, double Scale and export again with the same importer settings.
+**[Download the add-on](https://raw.githubusercontent.com/IsrealJuarez/StudBridge/main/studbridge.py)** · [Source kit](https://github.com/IsrealJuarez/StudBridge/raw/main/downloads/StudBridge-0.2.0.zip) · [12-second demo](https://raw.githubusercontent.com/IsrealJuarez/StudBridge/main/docs/demo.mp4) · [Report a Studio result](https://github.com/IsrealJuarez/StudBridge/issues/new?template=studio.md)
 
-## Example workflow
+Tested on Blender 4.3.2 for Linux. The demo shows a Blender round trip. Roblox Studio verification is still open.
 
-Select a toolbox, chair and lamp. Leave **Move origins to zero** enabled to export each at its own pivot. Disable it to bake world offsets into vertices for pieces sharing a common origin. Rotation, scale and evaluated mesh modifiers are baked on temporary copies. Original objects stay editable.
+## Your first export
 
-## Limits
+1. Save the add-on link as **studbridge.py**. In Blender, open Preferences → Add-ons → menu → Install from Disk. Select the Python file and enable StudBridge. If you downloaded the kit, unzip it first.
+2. Save your scene. Select mesh objects in Object Mode. In the viewport press **N** and open **Roblox**.
+3. Click **Check meshes**. Counts include evaluated modifiers. Recheck after edits. The default 10,000 triangles is a configurable target per object.
+4. Turn on **Pivot at bottom center** for props like furniture and storage boxes. Choose an output folder and click **Export FBX + CSV**.
+5. Preview one FBX in Studio. Compare dimensions against a reference part before importing the rest. If a crate should span 4 studs but measures 2, double Scale and export again with the same import settings.
 
-One mesh per file. Join multi-piece props yourself if appropriate. No rig, animation, collision generation, texture packing or automatic upload. Keep texture files available separately. Inspect normals on mirrored assets. Failed exports may leave partial folders. Tested with Blender 4.3.2 on Linux. Roblox Studio validation pending.
+## What's new in 0.2.0
 
-## Test and contribute
+| Control | Behavior |
+|---|---|
+| Pivot at bottom center | Places the midpoint of the lowest bounding-box face at zero, overriding other origin options. |
+| Stop over-budget batches | Stops before creating a folder if any selected mesh exceeds the budget. Exact matches pass. |
+| CSV dimensions | Records scaled, world-aligned X, Y and Z extents in Blender coordinates before FBX unit conversion. |
 
-Run from this directory in a fresh Blender process:
+With floor placement off, **Move origins to zero** uses each object's existing origin. Disable both for pieces that share a world origin. Transforms and modifiers bake into temporary copies. The exporter restores selection and writes a new numbered folder on repeat runs.
 
-    blender -b --factory-startup --python-exit-code 1 -P test_blender.py
+## Try the storage case
 
-The test exports two batches and reimports both props from the first. For bug reports include Blender version, OS, reproduction steps and a minimal non-sensitive example. Contributions welcome under GPL-3.0-or-later. Independent community project.
+From the project directory, run these commands separately in fresh Blender processes. The example clears the factory scene, builds a case, exports to a temporary directory and imports it again. It does not save a scene.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P example.py
+blender -b --factory-startup --python-exit-code 1 -P test_blender.py
+```
+
+Expected case report on Blender 4.3.2
+
+```csv
+file,triangles,checks,scale,pivot,width_x,depth_y,height_z
+001_StorageCase.fbx,972,OK,1.0,floor,4.08,2.42,2.14
+```
+
+Tests cover repeated runs, name collisions, missing UVs, mirrored transforms, modifier counts, selection restoration, budget boundaries, scale and bottom placement.
+
+## Help test Roblox Studio
+
+Export a 2 × 2 × 2 cube at Scale 1 with floor placement on. Import it into Studio and record the import settings, size in studs and whether the pivot lands at the bottom center. [Share your results](https://github.com/IsrealJuarez/StudBridge/issues/new?template=studio.md), including successful imports. Please use a disposable test place.
+
+## Limits and license
+
+Static meshes only. Join pieces first if they belong in one file. No animation, rigs, collision generation, automatic upload or texture packing. Keep textures separately. Inspect normals on mirrored objects. Warnings are advisory except empty meshes and optional budget enforcement. Failed exports can leave partial folders.
+
+Independent community project. Code licensed under [GPL-3.0-or-later](LICENSE). Contributions welcome. Please include a minimal reproduction and run the Blender tests before submitting changes.

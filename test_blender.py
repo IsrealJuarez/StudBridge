@@ -40,5 +40,26 @@ with tempfile.TemporaryDirectory() as temp:
         assert ctx.selected_objects[0].location.length < 0.001
         print(ctx.selected_objects[0].name, len(ctx.selected_objects[0].data.polygons), len(ctx.selected_objects[0].data.loop_triangles))
         assert len(ctx.selected_objects[0].data.polygons) == (12 if path.name.startswith("001") else 44)
+    bpy.ops.object.select_all(action='DESELECT')
+    cube.select_set(True)
+    ctx.view_layer.objects.active = cube
+    scene.sb_strict = True
+    try:
+        result = bpy.ops.studbridge.run(export=True)
+        assert result == {'CANCELLED'}
+    except RuntimeError as exc:
+        assert "Batch stopped" in str(exc)
+    assert len(list(Path(temp).iterdir())) == 2
+    scene.sb_budget = 44
+    scene.sb_floor = True
+    scene.sb_scale = 2
+    assert bpy.ops.studbridge.run(export=True) == {'FINISHED'}
+    last = Path(temp)/"StudBridge_002"
+    assert "floor,8.0,4.0,4.0" in (last/"report.csv").read_text()
+    bpy.ops.import_scene.fbx(filepath=str(next(last.glob("*.fbx"))))
+    obj = ctx.selected_objects[0]
+    positions = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    assert abs(min(p.z for p in positions)) < 0.0001
+    assert abs(max(p.z for p in positions) - 4) < 0.0001
 studbridge.unregister()
 print("PASS")
